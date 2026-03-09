@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparador de Listas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0f0d;
+            --bg-secondary: #121a16;
+            --fg: #e8efe9;
+            --muted: #6b7c6f;
+            --accent: #22c55e;
+            --accent-dim: #166534;
+            --card: #151f1a;
+            --border: #2a3d32;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bg-pattern {
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(34, 197, 94, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(34, 197, 94, 0.05) 0%, transparent 40%),
+                linear-gradient(180deg, var(--bg) 0%, var(--bg-secondary) 100%);
+        }
+
+        .grid-overlay {
+            background-image: 
+                linear-gradient(rgba(42, 61, 50, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(42, 61, 50, 0.3) 1px, transparent 1px);
+            background-size: 40px 40px;
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        .textarea-custom {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--fg);
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+
+        .textarea-custom:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+        }
+
+        .textarea-custom::placeholder {
+            color: var(--muted);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+            color: #000;
+            font-weight: 600;
+            padding: 14px 28px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(34, 197, 94, 0.3);
+        }
+
+        .btn-primary:hover::before {
+            opacity: 1;
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--card);
+            color: var(--fg);
+            font-weight: 500;
+            padding: 14px 28px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            background: var(--bg-secondary);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, var(--card) 0%, rgba(34, 197, 94, 0.05) 100%);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .result-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            margin: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .tag-repeated {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .tag-unique {
+            background: rgba(34, 197, 94, 0.15);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .instruction-item {
+            padding: 12px 16px;
+            background: rgba(34, 197, 94, 0.05);
+            border-left: 3px solid var(--accent);
+            margin-bottom: 8px;
+            border-radius: 0 8px 8px 0;
+            transition: all 0.3s ease;
+        }
+
+        .instruction-item:hover {
+            background: rgba(34, 197, 94, 0.1);
+            transform: translateX(4px);
+        }
+
+        .counter {
+            font-size: 48px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent) 0%, #4ade80 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .label-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; opacity: 0; }
+        .delay-2 { animation-delay: 0.2s; opacity: 0; }
+        .delay-3 { animation-delay: 0.3s; opacity: 0; }
+        .delay-4 { animation-delay: 0.4s; opacity: 0; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        .copy-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .copy-btn.copied {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body class="bg-pattern">
+    <div class="grid-overlay"></div>
+    
+    <div class="relative z-10 max-w-6xl mx-auto px-4 py-8 md:py-16">
+        <!-- Header -->
+        <header class="text-center mb-12 animate-in">
+            <div class="label-badge mb-4">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+                Ferramenta de Comparacao
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 tracking-tight">Comparador de Listas</h1>
+            <p class="text-lg text-[var(--muted)] max-w-xl mx-auto">Compare duas listas e encontre itens duplicados de forma rapida e eficiente</p>
+        </header>
+
+        <!-- Instructions -->
+        <section class="card mb-8 animate-in delay-1">
+            <div class="flex items-center gap-3 mb-4">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 16v-4M12 8h.01"/>
+                </svg>
+                <h2 class="text-lg font-semibold">Como usar</h2>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div>
+                    <div class="instruction-item">
+                        <strong class="text-[var(--accent)]">1.</strong> Cole sua lista principal no primeiro campo (Lista Base)
+                    </div>
+                    <div class="instruction-item">
+                        <strong class="text-[var(--accent)]">2.</strong> Cole a lista que deseja comparar no segundo campo
+                    </div>
+                </div>
+                <div>
+                    <div class="instruction-item">
+                        <strong class="text-[var(--accent)]">3.</strong> Clique em "Encontrar Repetidos" para ver os itens duplicados
+                    </div>
+                    <div class="instruction-item">
+                        <strong class="text-[var(--accent)]">4.</strong> Clique em "Gerar Lista Limpa" para obter apenas itens unicos
+                    </div>
+                </div>
+            </div>
+            <p class="text-sm text-[var(--muted)] mt-4">
+                <strong>Dica:</strong> Cada item deve estar em uma linha separada. O sistema ignora maiusculas/minusculas e espacos extras.
+            </p>
+        </section>
+
+        <!-- Main Content -->
+        <div class="grid lg:grid-cols-2 gap-6 mb-8">
+            <!-- Lista Base -->
+            <div class="card animate-in delay-2">
+                <div class="flex items-center justify-between mb-4">
+                    <label for="list1" class="font-semibold text-lg">Lista Base</label>
+                    <span class="text-sm text-[var(--muted)] mono" id="count1">0 itens</span>
+                </div>
+                <textarea 
+                    id="list1" 
+                    class="textarea-custom w-full h-64 p-4 mono text-sm leading-relaxed"
+                    placeholder="Cole aqui sua lista principal...&#10;&#10;Exemplo:&#10;Joao Silva&#10;Maria Santos&#10;Pedro Oliveira&#10;Ana Costa"
+                    aria-label="Lista base para comparacao"
+                ></textarea>
+            </div>
+
+            <!-- Lista a Comparar -->
+            <div class="card animate-in delay-3">
+                <div class="flex items-center justify-between mb-4">
+                    <label for="list2" class="font-semibold text-lg">Lista para Comparar</label>
+                    <span class="text-sm text-[var(--muted)] mono" id="count2">0 itens</span>
+                </div>
+                <textarea 
+                    id="list2" 
+                    class="textarea-custom w-full h-64 p-4 mono text-sm leading-relaxed"
+                    placeholder="Cole aqui a lista que deseja comparar...&#10;&#10;Exemplo:&#10;Maria Santos&#10;Carlos Ferreira&#10;Ana Costa&#10;Lucas Mendes"
+                    aria-label="Lista para comparar com a base"
+                ></textarea>
+            </div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex flex-wrap gap-4 justify-center mb-8 animate-in delay-4">
+            <button id="btnFindDuplicates" class="btn-primary flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                Encontrar Repetidos
+            </button>
+            <button id="btnGenerateClean" class="btn-secondary flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                    <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
+                </svg>
+                Gerar Lista Limpa
+            </button>
+            <button id="btnClear" class="btn-secondary flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                </svg>
+                Limpar Tudo
+            </button>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="space-y-6">
+            <!-- Duplicates Result -->
+            <div id="duplicatesResult" class="result-card hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        <h3 class="text-xl font-semibold">Itens Repetidos</h3>
+                    </div>
+                    <span class="counter text-2xl" id="duplicatesCount">0</span>
+                </div>
+                <p class="text-[var(--muted)] mb-4">Estes itens da segunda lista tambem existem na lista base:</p>
+                <div id="duplicatesList" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Clean List Result -->
+            <div id="cleanResult" class="result-card hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                            <polyline points="22,4 12,14.01 9,11.01"/>
+                        </svg>
+                        <h3 class="text-xl font-semibold">Lista Limpa</h3>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="counter text-2xl" id="uniqueCount">0</span>
+                        <button id="copyBtn" class="copy-btn flex items-center gap-1">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                            </svg>
+                            Copiar
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[var(--muted)] mb-4">Itens da segunda lista que NAO existem na lista base:</p>
+                <div id="cleanList" class="flex flex-wrap gap-2 mb-4"></div>
+                <div class="mt-4 pt-4 border-t border-[var(--border)]">
+                    <p class="text-sm text-[var(--muted)] mb-2">Texto pronto para copiar:</p>
+                    <textarea id="cleanText" class="textarea-custom w-full h-32 p-3 mono text-sm" readonly aria-label="Lista limpa para copiar"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div id="statsSection" class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 hidden">
+            <div class="card text-center">
+                <p class="text-[var(--muted)] text-sm mb-1">Lista Base</p>
+                <p class="text-2xl font-bold mono" id="statList1">0</p>
+            </div>
+            <div class="card text-center">
+                <p class="text-[var(--muted)] text-sm mb-1">Lista Comparada</p>
+                <p class="text-2xl font-bold mono" id="statList2">0</p>
+            </div>
+            <div class="card text-center">
+                <p class="text-[var(--muted)] text-sm mb-1">Repetidos</p>
+                <p class="text-2xl font-bold mono text-[var(--danger)]" id="statDuplicates">0</p>
+            </div>
+            <div class="card text-center">
+                <p class="text-[var(--muted)] text-sm mb-1">Unicos</p>
+                <p class="text-2xl font-bold mono text-[var(--accent)]" id="statUnique">0</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-16 text-[var(--muted)] text-sm">
+            <p>Desenvolvido para facilitar a comparacao de listas de dados</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const list1Input = document.getElementById('list1');
+        const list2Input = document.getElementById('list2');
+        const btnFindDuplicates = document.getElementById('btnFindDuplicates');
+        const btnGenerateClean = document.getElementById('btnGenerateClean');
+        const btnClear = document.getElementById('btnClear');
+        const copyBtn = document.getElementById('copyBtn');
+        const duplicatesResult = document.getElementById('duplicatesResult');
+        const cleanResult = document.getElementById('cleanResult');
+        const statsSection = document.getElementById('statsSection');
+        const count1 = document.getElementById('count1');
+        const count2 = document.getElementById('count2');
+
+        // Parse list from textarea
+        function parseList(text) {
+            return text
+                .split('\n')
+                .map(item => item.trim())
+                .filter(item => item.length > 0)
+                .map(item => item.toLowerCase());
+        }
+
+        // Parse original list (keeping original case)
+        function parseListOriginal(text) {
+            return text
+                .split('\n')
+                .map(item => item.trim())
+                .filter(item => item.length > 0);
+        }
+
+        // Update item count
+        function updateCount(input, countElement) {
+            const items = parseList(input.value);
+            countElement.textContent = `${items.length} itens`;
+        }
+
+        // Find duplicates
+        function findDuplicates() {
+            const list1 = parseList(list1Input.value);
+            const list2 = parseListOriginal(list2Input.value);
+            const list2Lower = parseList(list2Input.value);
+
+            if (list1.length === 0 || list2.length === 0) {
+                alert('Por favor, preencha ambas as listas antes de comparar.');
+                return;
+            }
+
+            const duplicates = [];
+            const duplicatesLower = new Set();
+
+            list2Lower.forEach((itemLower, index) => {
+                if (list1.includes(itemLower) && !duplicatesLower.has(itemLower)) {
+                    duplicates.push(list2[index]);
+                    duplicatesLower.add(itemLower);
+                }
+            });
+
+            // Display results
+            const duplicatesList = document.getElementById('duplicatesList');
+            const duplicatesCount = document.getElementById('duplicatesCount');
+            
+            duplicatesList.innerHTML = '';
+            
+            if (duplicates.length > 0) {
+                duplicates.forEach(item => {
+                    const tag = document.createElement('span');
+                    tag.className = 'tag tag-repeated';
+                    tag.textContent = item;
+                    duplicatesList.appendChild(tag);
+                });
+            } else {
+                duplicatesList.innerHTML = '<p class="text-[var(--accent)]">Nenhum item repetido encontrado!</p>';
+            }
+
+            duplicatesCount.textContent = duplicates.length;
+            
+            duplicatesResult.classList.remove('hidden');
+            setTimeout(() => duplicatesResult.classList.add('visible'), 10);
+
+            // Update stats
+            updateStats();
+        }
+
+        // Generate clean list
+        function generateCleanList() {
+            const list1 = parseList(list1Input.value);
+            const list2 = parseListOriginal(list2Input.value);
+            const list2Lower = parseList(list2Input.value);
+
+            if (list1.length === 0 || list2.length === 0) {
+                alert('Por favor, preencha ambas as listas antes de comparar.');
+                return;
+            }
+
+            const uniqueItems = [];
+            const uniqueItemsLower = new Set();
+
+            list2Lower.forEach((itemLower, index) => {
+                if (!list1.includes(itemLower) && !uniqueItemsLower.has(itemLower)) {
+                    uniqueItems.push(list2[index]);
+                    uniqueItemsLower.add(itemLower);
+                }
+            });
+
+            // Display results
+            const cleanList = document.getElementById('cleanList');
+            const cleanText = document.getElementById('cleanText');
+            const uniqueCount = document.getElementById('uniqueCount');
+
+            cleanList.innerHTML = '';
+
+            if (uniqueItems.length > 0) {
+                uniqueItems.forEach(item => {
+                    const tag = document.createElement('span');
+                    tag.className = 'tag tag-unique';
+                    tag.textContent = item;
+                    cleanList.appendChild(tag);
+                });
+            } else {
+                cleanList.innerHTML = '<p class="text-[var(--danger)]">Todos os itens da segunda lista existem na lista base!</p>';
+            }
+
+            cleanText.value = uniqueItems.join('\n');
+            uniqueCount.textContent = uniqueItems.length;
+
+            cleanResult.classList.remove('hidden');
+            setTimeout(() => cleanResult.classList.add('visible'), 10);
+
+            // Update stats
+            updateStats();
+        }
+
+        // Update statistics
+        function updateStats() {
+            const list1 = parseList(list1Input.value);
+            const list2 = parseList(list2Input.value);
+            
+            const list2Unique = list2.filter(item => !list1.includes(item));
+            const duplicates = list2.filter(item => list1.includes(item));
+
+            document.getElementById('statList1').textContent = list1.length;
+            document.getElementById('statList2').textContent = list2.length;
+            document.getElementById('statDuplicates').textContent = duplicates.length;
+            document.getElementById('statUnique').textContent = list2Unique.length;
+
+            statsSection.classList.remove('hidden');
+        }
+
+        // Copy to clipboard
+        function copyToClipboard() {
+            const cleanText = document.getElementById('cleanText');
+            
+            if (cleanText.value.trim() === '') {
+                alert('Nao ha texto para copiar.');
+                return;
+            }
+
+            navigator.clipboard.writeText(cleanText.value).then(() => {
+                copyBtn.classList.add('copied');
+                copyBtn.innerHTML = `
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20,6 9,17 4,12"/>
+                    </svg>
+                    Copiado!
+                `;
+                
+                setTimeout(() => {
+                    copyBtn.classList.remove('copied');
+                    copyBtn.innerHTML = `
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                        </svg>
+                        Copiar
+                    `;
+                }, 2000);
+            }).catch(err => {
+                console.error('Erro ao copiar:', err);
+                alert('Nao foi possivel copiar o texto.');
+            });
+        }
+
+        // Clear all
+        function clearAll() {
+            list1Input.value = '';
+            list2Input.value = '';
+            duplicatesResult.classList.remove('visible');
+            duplicatesResult.classList.add('hidden');
+            cleanResult.classList.remove('visible');
+            cleanResult.classList.add('hidden');
+            statsSection.classList.add('hidden');
+            updateCount(list1Input, count1);
+            updateCount(list2Input, count2);
+        }
+
+        // Event listeners
+        btnFindDuplicates.addEventListener('click', findDuplicates);
+        btnGenerateClean.addEventListener('click', generateCleanList);
+        btnClear.addEventListener('click', clearAll);
+        copyBtn.addEventListener('click', copyToClipboard);
+
+        list1Input.addEventListener('input', () => updateCount(list1Input, count1));
+        list2Input.addEventListener('input', () => updateCount(list2Input, count2));
+
+        // Initialize counts
+        updateCount(list1Input, count1);
+        updateCount(list2Input, count2);
+
+        // Keyboard accessibility
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    findDuplicates();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
